@@ -105,8 +105,11 @@ def calculate_shadows(df_input, system_id, npoints=1e7,
         system number for which shadows have to be calculated
     stellar_radius : float, optional
         Stellar radius in solar units.  
-    seed : int
-        seed the random number generator for grid points on sphere
+    seed : int, optional
+        seed for the grid points on sphere. If None (default), the points are drawn from
+        numpy's global random state, so repeated calls (e.g. one per system) give
+        independent observers; seed numpy once (np.random.seed) for reproducibility.
+        If given, the same seed always gives the same grid.
     print_probability : bool, default True
         if true, prints individual transit probabilities for all planets
     grazing_transits : bool, default False
@@ -159,11 +162,14 @@ def calculate_shadows(df_input, system_id, npoints=1e7,
     # Step 1 - create grid on sphere
     r = 1                       # unit sphere
     if seed == None:
-        seed = 42               # meaning of life
-    np.random.seed(seed)
-    u1 = np.random.rand(npoints) # a random number generator
-    np.random.seed(seed+1)
-    u2 = np.random.rand(npoints) # a random number generator
+        # draw from the global numpy random state (seeded once in the driver via cdpp_seed),
+        # so that every system is seen by an independent set of observers
+        u1 = np.random.rand(npoints) # a random number generator
+        u2 = np.random.rand(npoints) # a random number generator
+    else:
+        # local generators: reproducible grid without resetting the global random state
+        u1 = np.random.RandomState(seed).rand(npoints) # a random number generator
+        u2 = np.random.RandomState(seed+1).rand(npoints) # a random number generator
     theta = 2*np.pi*u1        #* astropy_units.rad
     phi = np.arccos(1-2*u2)   #* astropy_units.rad
     X = r*np.sin(phi)*np.cos(theta)
@@ -239,9 +245,9 @@ def calculate_shadows(df_input, system_id, npoints=1e7,
         
         # Step 2b - Calculate pairs of (f, alpha) inside shadow
         if grazing_transits == True:
-            height_shadow = ((r_star - series_r_planet.iat[index_planet])*(1 + series_ecc.iat[index_planet] * np.cos(f)))/((series_sma.iat[index_planet])*(1 - series_ecc.iat[index_planet]**2))
-        elif grazing_transits == False:
             height_shadow = ((r_star + series_r_planet.iat[index_planet])*(1 + series_ecc.iat[index_planet] * np.cos(f)))/((series_sma.iat[index_planet])*(1 - series_ecc.iat[index_planet]**2))
+        elif grazing_transits == False:
+            height_shadow = ((r_star - series_r_planet.iat[index_planet])*(1 + series_ecc.iat[index_planet] * np.cos(f)))/((series_sma.iat[index_planet])*(1 - series_ecc.iat[index_planet]**2))
         
         alpha_rad = np.arcsin(height_shadow)
         # for each f (true anomaly), we calculate the shadow band by calculating the min and max of shadow
