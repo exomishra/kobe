@@ -115,7 +115,7 @@ t_obs = t_obs * 365.25
 
 cdpp_seed = 42
 # meaning of life
-# reproducible draw of random noise
+# reproducible draw of random noise and of observer positions (kobe shadows)
 
 # Kepler Completeness - Choices:
 completeness_period_range = [0,700,50] # start, stop, stepsize
